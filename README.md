@@ -80,7 +80,7 @@ docker-compose up --build
 # Receta Service:     http://localhost:3003/health
 # Notif Service:      http://localhost:3005/health  # Consumer Kafka Saga
 # Kafka UI:           http://localhost:8080
-# PostgreSQL Citas:   localhost:5432 (user: vitalink, pass: vitalink123)
+# PostgreSQL Citas:   localhost:5432 (user/pass segun .env.example)
 # Redis:              localhost:6379
 ```
 
