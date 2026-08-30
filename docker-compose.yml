@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  # --- Infraestructura ---
+  postgres-citas:
+    image: postgres:15-alpine
+    container_name: vitallink-postgres-citas
+    environment:
+      POSTGRES_USER: vitalink
+      POSTGRES_PASSWORD: vitalink123
+      POSTGRES_DB: citas_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_citas_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitalink"]
+      interval: 5s
+      retries: 5
+
+  postgres-recetas:
+    image: postgres:15-alpine
+    container_name: vitallink-postgres-recetas
+    environment:
+      POSTGRES_USER: vitalink
+      POSTGRES_PASSWORD: vitalink123
+      POSTGRES_DB: recetas_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_recetas_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitalink"]
+      interval: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: vitallink-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: vitallink-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: vitallink-kafka
+    depends_on: [zookeeper]
+    ports:
+      - "9092:9092"
+      - "9101:9101"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: vitallink-kafka-ui
+    depends_on: [kafka]
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+
+  # --- Microservicios ---
+  api-gateway:
+    build: ./api-gateway
+    container_name: vitallink-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      CITAS_SERVICE_URL: http://citas-service:3001
+      VIDEO_SERVICE_URL: http://video-service:3002
+      RECETA_SERVICE_URL: http://receta-service:3003
+      LEGACY_MOCK_URL: http://legacy-mock:3004
+      JWT_SECRET: vitalink-super-secret-jwt-2026
+    depends_on: [citas-service, video-service, receta-service]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 10s
+      retries: 3
+
+  citas-service:
+    build: ./services/citas-service
+    container_name: vitallink-citas
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://vitalink:vitalink123@postgres-citas:5432/citas_db
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:29092
+      PAGOS_SERVICE_URL: http://pagos-mock:3005
+    depends_on:
+      postgres-citas:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_started
+
+  video-service:
+    build: ./services/video-service
+    container_name: vitallink-video
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      REDIS_URL: redis://redis:6379
+      S3_MOCK_URL: http://s3-mock:9000
+    depends_on: [redis]
+
+  receta-service:
+    build: ./services/receta-service
+    container_name: vitallink-receta
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      DATABASE_URL: postgres://vitalink:vitalink123@postgres-recetas:5432/recetas_db
+      KAFKA_BROKERS: kafka:29092
+      FHIR_SERVER_URL: http://fhir-mock:8081/fhir
+      FIRMA_SERVICE_URL: http://firma-mock:3006
+    depends_on:
+      postgres-recetas:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+
+  notif-service:
+    build: ./services/notif-service
+    container_name: vitallink-notif
+    ports:
+      - "3005:3005"
+    environment:
+      PORT: 3005
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      kafka:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3005/health"]
+      interval: 10s
+      retries: 3
+
+  # --- Mocks para demo sin dependencias externas ---
+  legacy-mock:
+    image: mockserver/mockserver:5.15.0
+    container_name: vitallink-legacy-mock
+    ports:
+      - "3004:1080"
+
+volumes:
+  pg_citas_data:
+  pg_recetas_data:
+  redis_data:

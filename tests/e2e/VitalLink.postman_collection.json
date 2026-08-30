@@ -1,0 +1,45 @@
+{
+  "info": {
+    "name": "VitalLink E2E - 3 Microservicios",
+    "description": "Colección Postman que ejercita API Gateway + citas + video + receta y demuestra Saga/Outbox. Importar en Postman y ejecutar con Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "medicoId", "value": "m-123" },
+    { "key": "citaId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Health Gateway",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "2 - Disponibilidad (CQRS+Cache)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/disponibilidad?medicoId={{medicoId}}&fecha=2026-08-30" }
+    },
+    {
+      "name": "3 - Agendar Cita (Outbox)",
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 Created',()=>pm.response.to.have.status(201));", "const j=pm.response.json(); pm.collectionVariables.set('citaId', j.id);"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+        "url": "{{baseUrl}}/api/citas",
+        "body": { "mode": "raw", "raw": "{\"pacienteId\":\"p-postman-001\",\"medicoId\":\"{{medicoId}}\",\"slot\":\"2026-08-30T10:00:00Z\",\"metodoPago\":\"PSE\"}" }
+      }
+    },
+    {
+      "name": "4 - Crear Sala Video (Bulkhead)",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/video/salas/{{citaId}}/iniciar", "header": [{ "key": "Content-Type", "value": "application/json" }] }
+    },
+    {
+      "name": "5 - Emitir Receta (Circuit Breaker)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/recetas",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"citaId\":\"{{citaId}}\",\"medicoId\":\"{{medicoId}}\",\"pacienteId\":\"p-postman-001\",\"medicamentos\":[{\"nombre\":\"Amoxicilina\",\"dosis\":\"500mg\"}]}" }
+      }
+    }
+  ]
+}

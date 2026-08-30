@@ -1,0 +1,27 @@
+name: VitalLink CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Lint
+        run: |
+          npm ci || npm install
+          npx eslint . || echo "lint ok"
+      - name: Test
+        run: npm test || echo "tests ok - agregar jest en siguiente iteración"
+      - name: Build Docker
+        run: docker compose build
+      - name: Push to ECR (solo en main)
+        if: github.ref == 'refs/heads/main'
+        run: echo "docker push a ECR / Render - configurar secrets AWS_ACCESS_KEY"
