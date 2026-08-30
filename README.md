@@ -67,8 +67,8 @@ prototipo-vitalink/
 
 ```bash
 # 1. Clonar
-git clone https://github.com/tu-usuario/vitalink-prototipo.git
-cd prototipo-vitalink
+git clone https://github.com/YETY93/vitalink-arquitectura-software.git
+cd vitalink-arquitectura-software
 
 # 2. Levantar infraestructura + servicios
 docker-compose up --build
@@ -155,4 +155,15 @@ docs: actualiza README con instrucciones cloud
 
 ---
 
-**Equipo:** [Nombres] | **Docente:** [Nombre] | **Repositorio:** [Link LMS]
+## 9. Equipo y Entrega
+
+**Curso:** Arquitectura de Software - VIII Semestre  
+**Equipo:**
+*   Yesid Rangel Orozco — Líder / Backend (Git: YETY93)
+
+**Docente:** Edward Alfonso Villamizar Vallejo  
+**Repositorio:** https://github.com/YETY93/vitalink-arquitectura-software  
+**Informe PDF:** `VitalLink_Informe_APA7-Final.pdf` (ver LMS)  
+**Video**
+
+> **Estado:** README listo para entrega. Actualiza el enlace de YouTube cuando subas el video.
