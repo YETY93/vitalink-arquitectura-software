@@ -24,4 +24,4 @@ jobs:
         run: docker compose build
       - name: Push to ECR (solo en main)
         if: github.ref == 'refs/heads/main'
-        run: echo "docker push a ECR / Render - configurar secrets AWS_ACCESS_KEY"
+        run: echo "docker push a ECR / Render - configurar secrets en GitHub"

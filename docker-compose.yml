@@ -6,8 +6,8 @@ services:
     image: postgres:15-alpine
     container_name: vitallink-postgres-citas
     environment:
-      POSTGRES_USER: vitalink
-      POSTGRES_PASSWORD: vitalink123
+      POSTGRES_USER: ${POSTGRES_USER:-vitalink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vitalink123}
       POSTGRES_DB: citas_db
     ports:
       - "5432:5432"
@@ -22,8 +22,8 @@ services:
     image: postgres:15-alpine
     container_name: vitallink-postgres-recetas
     environment:
-      POSTGRES_USER: vitalink
-      POSTGRES_PASSWORD: vitalink123
+      POSTGRES_USER: ${POSTGRES_USER:-vitalink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vitalink123}
       POSTGRES_DB: recetas_db
     ports:
       - "5433:5432"
@@ -90,7 +90,7 @@ services:
       VIDEO_SERVICE_URL: http://video-service:3002
       RECETA_SERVICE_URL: http://receta-service:3003
       LEGACY_MOCK_URL: http://legacy-mock:3004
-      JWT_SECRET: vitalink-super-secret-jwt-2026
+      JWT_SECRET: ${JWT_SECRET:-cambiar-en-produccion}
     depends_on: [citas-service, video-service, receta-service]
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
@@ -104,7 +104,7 @@ services:
       - "3001:3001"
     environment:
       PORT: 3001
-      DATABASE_URL: postgres://vitalink:vitalink123@postgres-citas:5432/citas_db
+      DATABASE_URL: postgres://${POSTGRES_USER:-vitalink}:${POSTGRES_PASSWORD:-vitalink123}@postgres-citas:5432/citas_db
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:29092
       PAGOS_SERVICE_URL: http://pagos-mock:3005
@@ -134,7 +134,7 @@ services:
       - "3003:3003"
     environment:
       PORT: 3003
-      DATABASE_URL: postgres://vitalink:vitalink123@postgres-recetas:5432/recetas_db
+      DATABASE_URL: postgres://${POSTGRES_USER:-vitalink}:${POSTGRES_PASSWORD:-vitalink123}@postgres-recetas:5432/recetas_db
       KAFKA_BROKERS: kafka:29092
       FHIR_SERVER_URL: http://fhir-mock:8081/fhir
       FIRMA_SERVICE_URL: http://firma-mock:3006
